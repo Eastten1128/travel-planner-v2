@@ -10,10 +10,17 @@ React → Axios → Spring MVC 컨트롤러 → 서비스 → Spring Data JPA �
 
 ## 로컬 실행
 
-1. JDK 21, MySQL, Node.js와 npm을 준비합니다. 백엔드와 프런트엔드 각 폴더에서 최초 설정 시 `.env.example`을 `.env`로 복사하고 비어 있는 값을 입력합니다. 기존 로컬 설정 파일은 보존하세요.
+1. JDK 21, Docker 또는 MySQL, Node.js와 npm을 준비합니다. 백엔드와 프런트엔드 각 폴더에서 최초 설정 시 `.env.example`을 `.env`로 복사하고 비어 있는 값을 입력합니다. 기존 로컬 설정 파일은 보존하세요.
 2. 백엔드의 DB 접속 정보, JWT 서명 키, Google OAuth 클라이언트, Tour API 및 OpenAI 키를 설정합니다. Google에 백엔드의 `/login/oauth2/code/google` 콜백 주소를 등록합니다.
-3. `skuniv-6885-main`에서 `.\gradlew.bat bootRun`을 실행합니다. Spring은 현재 폴더의 .env를 properties 형식으로 읽습니다.
-4. `travel-planner-frontend-ktcloud`에서 `npm ci`와 `npm start`를 실행합니다. 기본 프런트엔드는 localhost:3000, 백엔드는 localhost:8080입니다. 브라우저에 포함되는 Maps 키에는 사용 도메인과 API 제한을 설정합니다.
+3. 개발용 MySQL이 없으면 백엔드 폴더에서 `docker compose up -d mysql`을 실행합니다. 최초 실행 전 .env의 DB_USERNAME을 travelplanner로 두고 DB_PASSWORD에 개발용 비밀번호를 지정합니다. 예제 URL 기준으로 서버는 localhost:3306, DB 이름은 travelplanner입니다. 컨테이너 초기화가 끝나면 다음 단계로 진행합니다. 데이터는 이름 있는 볼륨에 유지됩니다. 기존 MySQL 사용자는 Compose를 생략하고 DB_URL과 접속 계정을 지정합니다.
+4. `skuniv-6885-main`에서 `.\gradlew.bat bootRun`을 실행합니다. Spring은 현재 폴더의 .env를 properties 형식으로 읽습니다.
+5. `travel-planner-frontend-ktcloud`에서 `npm ci`와 `npm start`를 실행합니다. 기본 프런트엔드는 localhost:3000, 백엔드는 localhost:8080입니다. 브라우저에 포함되는 Maps 키에는 사용 도메인과 API 제한을 설정합니다.
+
+### DB 초기화 시점
+
+백엔드 시작 시 MySQL 드라이버가 URL에 지정한 DB에 연결합니다. DB가 없으면 해당 DB에 CREATE 권한이 있는 계정으로 생성합니다. Spring이 `src/main/resources/script.sql`을 실행해 누락된 테이블을 준비하고 Hibernate가 엔티티 매핑을 검증합니다. 기존 행은 유지되며 기존 테이블의 컬럼 변경에는 별도 마이그레이션이 필요합니다.
+
+빌드만 확인할 때는 백엔드에서 `.\gradlew.bat build`를 실행합니다. 테스트는 같은 DDL을 H2에 적용하며 개발 DB와 실제 API 키를 사용하지 않습니다.
 
 ## ER Diagram
 
