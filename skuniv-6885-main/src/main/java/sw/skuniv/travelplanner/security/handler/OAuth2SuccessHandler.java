@@ -8,9 +8,9 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
-import sw.skuniv.travelplanner.DI.dto.UserDTO;
-import sw.skuniv.travelplanner.DI.entity.User;
-import sw.skuniv.travelplanner.DI.repository.UserRepository;
+import sw.skuniv.travelplanner.user.dto.UserDTO;
+import sw.skuniv.travelplanner.user.entity.User;
+import sw.skuniv.travelplanner.user.repository.UserRepository;
 import sw.skuniv.travelplanner.security.jwt.JwtUtil;
 
 import java.io.IOException;

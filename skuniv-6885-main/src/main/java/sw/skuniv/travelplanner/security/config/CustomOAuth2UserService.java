@@ -10,8 +10,8 @@ import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Service;
-import sw.skuniv.travelplanner.DI.entity.User;
-import sw.skuniv.travelplanner.DI.repository.UserRepository;
+import sw.skuniv.travelplanner.user.entity.User;
+import sw.skuniv.travelplanner.user.repository.UserRepository;
 import sw.skuniv.travelplanner.security.jwt.JwtUtil;
 
 import java.util.Collections;

@@ -8,7 +8,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import sw.skuniv.travelplanner.DI.dto.UserDTO;
+import sw.skuniv.travelplanner.user.dto.UserDTO;
 
 import java.security.Key;
 import java.time.ZonedDateTime;
