@@ -1,7 +1,7 @@
 import { useLocation } from "react-router-dom";
 import { useEffect } from "react";
 
-const LoginError = () => {
+const LoginErrorPage = () => {
   const location = useLocation();
 
   useEffect(() => {
@@ -21,4 +21,4 @@ const LoginError = () => {
   );
 };
 
-export default LoginError;
+export default LoginErrorPage;

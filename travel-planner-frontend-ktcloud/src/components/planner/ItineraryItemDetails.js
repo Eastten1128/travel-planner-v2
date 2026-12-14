@@ -75,7 +75,7 @@ const splitDateAndTime = (value) => {
   return { date, time };
 };
 
-export default function TodayPlanDetailComponent({
+export default function ItineraryItemDetails({
   place,
   onSave,
   onCancel,

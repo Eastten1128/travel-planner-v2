@@ -1,12 +1,12 @@
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import './App.css';
 
-import MainA from "./pages/main/Main_page_a";
-import MainPlan from "./pages/main/MainPlan";
-import MainB from "./pages/main/Main_page_b";
-import AdditionalInfo from "./pages/exception/AdditionalInfo";
-import LoginError from "./pages/exception/LoginError";
-import TravelChatPage from "./pages/TravelChatPage";
+import PlannerDetailPage from "./pages/planner/PlannerDetailPage";
+import PlannerListPage from "./pages/planner/PlannerListPage";
+import GuestHomePage from "./pages/home/GuestHomePage";
+import AdditionalInfoPage from "./pages/auth/AdditionalInfoPage";
+import LoginErrorPage from "./pages/auth/LoginErrorPage";
+import TravelChatPage from "./pages/chat/TravelChatPage";
 
 
 
@@ -17,13 +17,13 @@ function App() {
 
       <Router>
         <Routes>
-          <Route path="/" element={<MainB />} />
-          <Route path="/main_b" element={<MainB />} />
-          <Route path="/main_a" element={<MainPlan />} />
-          <Route path="/main/plan" element={<MainPlan />} />
-          <Route path="/main/plan/detail/:plannerNo" element={<MainA />} />
-          <Route path="/additional-info" element={<AdditionalInfo />} />
-          <Route path="/loginError" element={<LoginError />} />
+          <Route path="/" element={<GuestHomePage />} />
+          <Route path="/main_b" element={<GuestHomePage />} />
+          <Route path="/main_a" element={<PlannerListPage />} />
+          <Route path="/main/plan" element={<PlannerListPage />} />
+          <Route path="/main/plan/detail/:plannerNo" element={<PlannerDetailPage />} />
+          <Route path="/additional-info" element={<AdditionalInfoPage />} />
+          <Route path="/loginError" element={<LoginErrorPage />} />
           <Route path="/chat" element={<TravelChatPage />} />
         </Routes>
       </Router>

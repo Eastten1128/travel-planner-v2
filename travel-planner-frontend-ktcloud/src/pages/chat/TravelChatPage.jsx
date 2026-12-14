@@ -1,7 +1,7 @@
 import React from "react";
-import ChatBox from "../components/Chat/ChatBox";
-import Navbar from "../components/Navbar/afterLogin/Navbar_a";
-import Footer from "../components/Footer/Footer";
+import ChatBox from "../../components/Chat/ChatBox";
+import Navbar from "../../components/navigation/SignedInNavbar";
+import Footer from "../../components/layout/Footer";
 
 function TravelChatPage() {
   return (

@@ -2,7 +2,7 @@
 import React, { useState } from "react";
 import axios from "axios";
 
-function SearchComponent({ onAddPlan }) {
+function PlaceSearchPanel({ onAddPlan }) {
   const [keyword, setKeyword] = useState("");
   const [tours, setTours] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -149,4 +149,4 @@ function SearchComponent({ onAddPlan }) {
   );
 }
 
-export default SearchComponent;
+export default PlaceSearchPanel;

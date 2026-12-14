@@ -1,7 +1,4 @@
 import React, { useState } from "react";
-import ChatMessage from "./ChatMessage";
-import ChatInput from "./ChatInput";
-import PlaceCard from "./PlaceCard";
 
 import { useNavigate } from "react-router-dom";
 import { sendChatMessage, createAutoPlan } from "../../api/chat";

@@ -12,7 +12,7 @@ import {
   FormControl,
 } from "@mui/material";
 
-const AdditionalInfo = () => {
+const AdditionalInfoPage = () => {
   const navigate = useNavigate();
   const [nickname, setNickname] = useState("");
   const [preferredGenre, setPreferredGenre] = useState("");
@@ -96,4 +96,4 @@ const AdditionalInfo = () => {
   
 };
 
-export default AdditionalInfo;
+export default AdditionalInfoPage;

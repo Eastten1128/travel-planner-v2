@@ -8,13 +8,13 @@ import {
   DialogTitle,
   Button,
 } from "@mui/material";
-import Navbar from "../../components/Navbar/afterLogin/Navbar_a";
-import Footer from "../../components/Footer/Footer";
-import CreatePlan from "../../components/CreatePlan";
+import Navbar from "../../components/navigation/SignedInNavbar";
+import Footer from "../../components/layout/Footer";
+import CreatePlannerForm from "../../components/planner/CreatePlannerForm";
 import client from "../../api/client";
 import { deletePlanner, getMyPlanners } from "../../api/planner";
 
-const MainPlan = () => {
+const PlannerListPage = () => {
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -282,7 +282,7 @@ const MainPlan = () => {
       {showCreate && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 py-6">
           <div className="w-full max-w-2xl">
-            <CreatePlan
+            <CreatePlannerForm
               userId={userId}
               onSuccess={handleCreateSuccess}
               onClose={() => setShowCreate(false)}
@@ -311,4 +311,4 @@ const MainPlan = () => {
   );
 };
 
-export default MainPlan;
+export default PlannerListPage;

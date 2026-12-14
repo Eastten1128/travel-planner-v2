@@ -3,7 +3,7 @@
  * 입력 검증, API 호출, 성공/에러 처리 로직을 포함하며 부모로 성공 결과를 전달한다.
  */
 import { useState } from "react";
-import { createPlanner } from "../api/planner";
+import { createPlanner } from "../../api/planner";
 
 const initialForm = {
   plannerTitle: "",
@@ -11,7 +11,7 @@ const initialForm = {
   plannerEndday: "",
 };
 
-const CreatePlan = ({ userId, onSuccess, onClose }) => {
+const CreatePlannerForm = ({ userId, onSuccess, onClose }) => {
   const [form, setForm] = useState(initialForm); // 입력 폼 상태
   const [submitting, setSubmitting] = useState(false); // 제출 진행 여부
   const [error, setError] = useState(null); // 검증/요청 오류 메시지
@@ -150,4 +150,4 @@ const CreatePlan = ({ userId, onSuccess, onClose }) => {
   );
 };
 
-export default CreatePlan;
+export default CreatePlannerForm;

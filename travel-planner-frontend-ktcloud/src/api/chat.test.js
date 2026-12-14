@@ -1,7 +1,7 @@
-import client from "./api/client";
-import { createAutoPlan, sendChatMessage } from "./api/chat";
+import client from "./client";
+import { createAutoPlan, sendChatMessage } from "./chat";
 
-jest.mock("./api/client", () => ({ post: jest.fn() }));
+jest.mock("./client", () => ({ post: jest.fn() }));
 
 test.each([
   [sendChatMessage, "/api/chat/travel"],

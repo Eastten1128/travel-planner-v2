@@ -1,4 +1,4 @@
-// src/pages/MainA.js (또는 MainA.js 파일 경로)
+// src/pages/PlannerDetailPage.js (또는 PlannerDetailPage.js 파일 경로)
 /**
  * 메인 플래너 화면 컴포넌트.
  * - 로그인 토큰을 확인하고 사용자/플래너 데이터를 로드
@@ -15,12 +15,12 @@ import {
   DialogActions,
   Button,
 } from "@mui/material";
-import Navbar from "../../components/Navbar/afterLogin/Navbar_a";
-import Footer from "../../components/Footer/Footer";
+import Navbar from "../../components/navigation/SignedInNavbar";
+import Footer from "../../components/layout/Footer";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import SearchComponent from "../../components/Search/SearchComponent";
-import PlannerSidebar from "../../components/PlannerSidebar/PlannerSidebar";
-import TodayPlanDetailComponent from "./components/TodayPlanDetailComponent";
+import PlaceSearchPanel from "../../components/places/PlaceSearchPanel";
+import PlannerSidebar from "../../components/planner/PlannerSidebar";
+import ItineraryItemDetails from "../../components/planner/ItineraryItemDetails";
 import client from "../../api/client";
 import { createPlanner, getMyPlanners, getPlannerByNo } from "../../api/planner";
 import {
@@ -29,7 +29,7 @@ import {
   deleteTodayPlan,
   getTodayPlansByPlanner
 } from "../../api/todayplan";
-import GoogleMap from "../../components/Map/GoogleMap";
+import GoogleMap from "../../components/places/GoogleMap";
 
 
 // 로컬에서 임시로 식별자를 생성해 중복 추가를 방지
@@ -347,7 +347,7 @@ const normalizeCoordinate = (value) => {
   return numeric;
 };
 
-const MainA = () => {
+const PlannerDetailPage = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const [openModal, setOpenModal] = useState(false); // 추가 정보 입력 모달 표시 여부
@@ -1012,7 +1012,7 @@ const MainA = () => {
               </div>
 
               <div className="flex-1">
-                <SearchComponent onAddPlan={handleAddPlan} />
+                <PlaceSearchPanel onAddPlan={handleAddPlan} />
               </div>
             </div>
 
@@ -1031,7 +1031,7 @@ const MainA = () => {
 
               <div className="absolute right-4 top-4 z-20 w-full max-w-md">
                 {detailOpen && selectedPlan ? (
-                  <TodayPlanDetailComponent
+                  <ItineraryItemDetails
                     place={selectedPlan}
                     onSave={handleSaveTodayPlan}
                     onCancel={handleCancelDetail}
@@ -1087,4 +1087,4 @@ const MainA = () => {
   );
 };
 
-export default MainA;
+export default PlannerDetailPage;

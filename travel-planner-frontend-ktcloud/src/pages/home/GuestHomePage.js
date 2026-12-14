@@ -1,26 +1,8 @@
 // 메인 페이지(비로그인) - 기본 레이아웃과 검색/지도 프리뷰 제공
-import { useState } from "react";
-import Navbar from "../../components/Navbar/beforeLogin/Navbar_b";
-import Footer from "../../components/Footer/Footer";
-import PlannerSidebar from "../../components/PlannerSidebar/PlannerSidebar";
-import SearchComponent from "../../components/Search/SearchComponent";
-import GoogleMap from "../../components/Map/GoogleMap";
-import TodayPlanDetailComponent from "./components/TodayPlanDetailComponent";
-//import handleLoginClick from "../../utils/handleLoginClick";
+import Navbar from "../../components/navigation/GuestNavbar";
+import Footer from "../../components/layout/Footer";
 
-const MainB = () => {
-  const [todayPlans, setTodayPlans] = useState([]);
-  const [selectedPlan, setSelectedPlan] = useState(null);
-
-  const handleAddPlan = (plan) => {
-    setTodayPlans((prev) => [...prev, plan]);
-    setSelectedPlan(plan);
-  };
-
-  const handleSavePlan = async () => {
-    alert("로그인 후 일정을 저장할 수 있습니다.");
-  };
-
+const GuestHomePage = () => {
   const dologinClick = () => {
     // Spring Security가 제공하는 Google OAuth2 로그인 URL
     window.location.href = (process.env.REACT_APP_API_BASE_URL || "http://localhost:8080") + "/oauth2/authorization/google";
@@ -59,4 +41,4 @@ const MainB = () => {
   );
 };
 
-export default MainB;
+export default GuestHomePage;
