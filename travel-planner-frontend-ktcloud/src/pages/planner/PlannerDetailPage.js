@@ -21,7 +21,7 @@ import PlaceSearchPanel from "../../components/places/PlaceSearchPanel";
 import PlannerSidebar from "../../components/planner/PlannerSidebar";
 import ItineraryItemDetails from "../../components/planner/ItineraryItemDetails";
 import client from "../../api/client";
-import { createPlanner, getMyPlanners, getPlannerByNo } from "../../api/planner";
+import { getMyPlanners } from "../../api/planner";
 import {
   createTodayPlan,
   updateTodayPlan,
@@ -215,7 +215,6 @@ const PlannerDetailPage = () => {
   const [currentPlanner, setCurrentPlanner] = useState(null); // 선택된 플래너 정보
   const [selectedPlan, setSelectedPlan] = useState(null); // 상세 패널에 표시 중인 일정
   const [detailOpen, setDetailOpen] = useState(false); // 상세 패널 표시 여부
-  const [currentUserId, setCurrentUserId] = useState(null); // 로그인한 사용자 ID
   const {plannerNo} = useParams();
   const searchInput = useRef(null);
   const [searchTarget, setSearchTarget] = useState(null);
@@ -419,7 +418,6 @@ const PlannerDetailPage = () => {
         const user = userResponse?.data ?? {};
         const resolvedUserId =
           user?.userId ?? user?.id ?? user?.userid ?? user?.userNo ?? null;
-        setCurrentUserId(resolvedUserId);
         if (!user.name) {
           setOpenModal(true);
         }
@@ -707,32 +705,16 @@ const PlannerDetailPage = () => {
   };
 
   const handleSavePlanner = async () => {
-    if (!plannerTitle.trim()) {
+    const title = plannerTitle.trim();
+    if (!title) {
       alert("플래너 제목을 입력해주세요.");
       return;
     }
 
-    try {
-      if (currentPlanner?.plannerNo) {
-        await client.put(`/api/planners/${currentPlanner.plannerNo}`, {
-          plannerTitle: plannerTitle.trim(),
-        });
-        setCurrentPlanner((prev) =>
-          prev ? { ...prev, plannerTitle: plannerTitle.trim() } : prev
-        );
-      } else {
-        if (!currentUserId) {
-          alert("사용자 정보를 불러오지 못했습니다. 다시 로그인해주세요.");
-          return;
-        }
-        const response = await createPlanner({
-          userId: currentUserId,
-          plannerTitle: plannerTitle.trim(),
-        });
-        const newPlanner = response ?? {};
-        setCurrentPlanner(newPlanner);
-        await loadPlannerData(currentUserId);
-      }
+    if (!currentPlanner?.plannerNo || !startDay || !endDay) {
+      alert("플래너와 여행 기간을 불러온 뒤 저장해주세요.");
+      return;
+    }
 
       alert("플래너가 저장되었습니다.");
     } catch (error) {
@@ -740,7 +722,16 @@ const PlannerDetailPage = () => {
       alert("플래너 저장에 실패했습니다.");
     }
   };
-  // ... (여기까지 로직 동일) ...
+    try {
+      const plannerNoToSave = currentPlanner.plannerNo;
+      const response = await client.put(`/api/planners/${plannerNoToSave}`, {
+        plannerTitle: title,
+        plannerStartday: startDay,
+        plannerEndday: endDay,
+      });
+      setCurrentPlanner((prev) =>
+        prev?.plannerNo === plannerNoToSave ? { ...prev, ...response.data } : prev
+      );
 
   const selectedPlanId = useMemo(
     () => (selectedPlan ? getPlanIdentifier(selectedPlan) : null),
