@@ -1,8 +1,6 @@
 import React from "react";
 import { groupPlansByDate } from "./groupPlansByDate";
 
-const formatTimeHM = (value) => String(value ?? "").match(/(?:^|T| )(\d{2}:\d{2})/)?.[1];
-
 const PlannerSidebar = ({
   plannerTitle = "",
   onTitleChange,
@@ -67,8 +65,6 @@ const PlannerSidebar = ({
                     const title = plan.placeName || plan.title || "이름 없는 일정";
                     const image = plan.imageUrl || plan.image || plan.thumbnail;
                     const address = plan.addr || plan.address;
-                    const startLabel = formatTimeHM(plan.startAt ?? plan.start_at);
-                    const endLabel = formatTimeHM(plan.endAt ?? plan.end_at);
                     const isSelected = planId != null && selectedPlanId === planId;
                     return (
                       <div
@@ -94,12 +90,6 @@ const PlannerSidebar = ({
                           <p className="truncate text-sm font-semibold text-gray-900">
                             {title}
                           </p>
-                          {/* 일정의 시작/종료 시간을 "HH:MM ~ HH:MM" 형식으로 표시 */}
-                          {startLabel && endLabel && (
-                            <p className="text-[11px] font-medium text-gray-700">
-                              {startLabel} ~ {endLabel}
-                            </p>
-                          )}
                           <p className="text-[11px] font-medium text-gray-500">
                             {plan.todayPlanNo || plan.todayPlanId ? "저장됨" : "임시"}
                           </p>

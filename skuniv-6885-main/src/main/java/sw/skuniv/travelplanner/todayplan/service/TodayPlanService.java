@@ -7,10 +7,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import sw.skuniv.travelplanner.todayplan.dto.TodayPlanRequest;
 import sw.skuniv.travelplanner.todayplan.dto.TodayPlanResponse;
-import sw.skuniv.travelplanner.placetype.entity.PlaceType;
 import sw.skuniv.travelplanner.planner.entity.Planner;
 import sw.skuniv.travelplanner.todayplan.entity.TodayPlan;
-import sw.skuniv.travelplanner.placetype.repository.PlaceTypeRepository;
 import sw.skuniv.travelplanner.planner.repository.PlannerRepository;
 import sw.skuniv.travelplanner.todayplan.repository.TodayPlanRepository;
 
@@ -24,86 +22,35 @@ import java.util.stream.Collectors;
 public class TodayPlanService {
     private final TodayPlanRepository todayPlanRepository;
     private final PlannerRepository plannerRepository;
-    private final PlaceTypeRepository placeTypeRepository;
 
+    /*세부 일정 생성*/
     @Transactional
     public TodayPlanResponse createTodayPlan(TodayPlanRequest request) {
         validateRequiredFields(request);
         Planner planner = plannerRepository.findById(request.getPlannerNo())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Planner not found"));
-        PlaceType placeType = getPlaceType(request.getTodayTypeCode());
-        validateChronology(request);
+        /*Budget 검증*/
         validateBudget(request.getBudgetAmount());
+
 
         todayPlanRepository.findByPlannerPlannerNoAndTodayNo(planner.getPlannerNo(), request.getTodayNo())
                 .ifPresent(plan -> { throw new ResponseStatusException(HttpStatus.CONFLICT, "Duplicate today number"); });
 
+        /*TodayPlan 생성*/
         TodayPlan todayPlan = TodayPlan.builder()
                 .planner(planner)
                 .todayNo(request.getTodayNo())
-                .placeType(placeType)
-                .startAt(request.getStartAt())
-                .endAt(request.getEndAt())
+                .planDate(request.getPlanDate())
                 .placeName(request.getPlaceName())
                 .placeRef(request.getPlaceRef())
                 .memo(request.getMemo())
                 .budgetAmount(request.getBudgetAmount())
                 .build();
 
+        /*TodayPlan 저장*/
         TodayPlan saved = todayPlanRepository.save(todayPlan);
+        /*Response*/
         return toResponse(saved);
-    }
-
-    @Transactional
-    public TodayPlanResponse createTodayPlan2(TodayPlanRequest request) {
-        // ✅ 공통 검증은 그대로 사용
-        validateRequiredFields(request);
-
-        Planner planner = plannerRepository.findById(request.getPlannerNo())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Planner not found"));
-        PlaceType placeType = getPlaceType(request.getTodayTypeCode());
-        validateChronology(request);
-        validateBudget(request.getBudgetAmount());
-
-        // 🔥 핵심 포인트:
-        // - 기존 createTodayPlan()은 있으면 에러(CONFLICT) 던졌지만
-        // - createTodayPlan2는 있으면 "업데이트" / 없으면 "생성"
-        Optional<TodayPlan> existingOpt =
-                todayPlanRepository.findByPlannerPlannerNoAndTodayNo(planner.getPlannerNo(), request.getTodayNo());
-
-        TodayPlan todayPlan;
-        if (existingOpt.isPresent()) {
-            // ✅ 이미 있는 TodayPlan -> AI 일정 기준으로 덮어쓰기 or 필요한 필드만 갱신
-            todayPlan = existingOpt.get();
-            todayPlan.update(
-                    planner,
-                    request.getTodayNo(),
-                    placeType,
-                    request.getStartAt(),
-                    request.getEndAt(),
-                    request.getPlaceName(),
-                    request.getPlaceRef(),
-                    request.getMemo(),
-                    request.getBudgetAmount()
-            );
-        } else {
-            // ✅ 없으면 새로 생성
-            todayPlan = TodayPlan.builder()
-                    .planner(planner)
-                    .todayNo(request.getTodayNo())
-                    .placeType(placeType)
-                    .startAt(request.getStartAt())
-                    .endAt(request.getEndAt())
-                    .placeName(request.getPlaceName())
-                    .placeRef(request.getPlaceRef())
-                    .memo(request.getMemo())
-                    .budgetAmount(request.getBudgetAmount())
-                    .build();
-
-            todayPlanRepository.save(todayPlan);
-        }
-
-        return toResponse(todayPlan);
     }
 
     public TodayPlanResponse getTodayPlan(Long todayPlanId) {
@@ -126,8 +73,6 @@ public class TodayPlanService {
 
         Planner planner = plannerRepository.findById(request.getPlannerNo())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Planner not found"));
-        PlaceType placeType = getPlaceType(request.getTodayTypeCode());
-        validateChronology(request);
         validateBudget(request.getBudgetAmount());
 
         Optional<TodayPlan> duplicated = todayPlanRepository
@@ -136,7 +81,7 @@ public class TodayPlanService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Duplicate today number");
         }
 
-        todayPlan.update(planner, request.getTodayNo(), placeType, request.getStartAt(), request.getEndAt(),
+        todayPlan.update(planner, request.getTodayNo(), request.getPlanDate(),
                 request.getPlaceName(), request.getPlaceRef(), request.getMemo(), request.getBudgetAmount());
         return toResponse(todayPlan);
     }
@@ -149,14 +94,7 @@ public class TodayPlanService {
         todayPlanRepository.deleteById(todayPlanId);
     }
 
-    private PlaceType getPlaceType(Integer typeCode) {
-        if (typeCode == null) {
-            return null;
-        }
-        return placeTypeRepository.findById(typeCode)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Place type not found"));
-    }
-
+    /*today_plan 생성 검증*/
     private void validateRequiredFields(TodayPlanRequest request) {
         if (request.getPlannerNo() == null || request.getTodayNo() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Planner number and today number are required");
@@ -167,21 +105,14 @@ public class TodayPlanService {
         if (request.getTodayNo() <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Today number must be positive");
         }
-        if (request.getTodayTypeCode() != null && request.getTodayTypeCode() <= 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Place type code must be positive");
-        }
     }
 
     private TodayPlanResponse toResponse(TodayPlan todayPlan) {
-        PlaceType placeType = todayPlan.getPlaceType();
         return TodayPlanResponse.builder()
                 .todayPlanId(todayPlan.getTodayPlanId())
                 .plannerNo(todayPlan.getPlanner().getPlannerNo())
                 .todayNo(todayPlan.getTodayNo())
-                .todayTypeCode(placeType != null ? placeType.getTypeCode() : null)
-                .todayTypeName(placeType != null ? placeType.getTypeName() : null)
-                .startAt(todayPlan.getStartAt())
-                .endAt(todayPlan.getEndAt())
+                .planDate(todayPlan.getPlanDate())
                 .placeName(todayPlan.getPlaceName())
                 .placeRef(todayPlan.getPlaceRef())
                 .memo(todayPlan.getMemo())
@@ -189,13 +120,7 @@ public class TodayPlanService {
                 .build();
     }
 
-    private void validateChronology(TodayPlanRequest request) {
-        if (request.getStartAt() != null && request.getEndAt() != null
-                && request.getEndAt().isBefore(request.getStartAt())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "End time must be after start time");
-        }
-    }
-
+    /*예산 검증*/
     private void validateBudget(Integer budgetAmount) {
         if (budgetAmount != null && budgetAmount < 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Budget must be zero or positive");

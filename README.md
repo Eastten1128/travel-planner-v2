@@ -2,7 +2,7 @@
 
 ## 프로젝트 개요
 
-Google 계정으로 로그인해 여행 기간과 활동을 관리하는 웹 애플리케이션입니다. 관광공사 Tour API로 장소를 검색하고 OpenAI 추천을 플래너에 저장한 뒤 시간, 장소, 메모와 예산을 편집할 수 있습니다.
+Google 계정으로 로그인해 여행 기간과 활동을 관리하는 웹 애플리케이션입니다. 관광공사 Tour API로 장소를 검색하고 OpenAI 추천을 플래너에 저장한 뒤 날짜, 장소, 메모와 예산을 편집할 수 있습니다.
 
 ## 사용 아키텍처
 
@@ -22,13 +22,16 @@ React → Axios → Spring MVC 컨트롤러 → 서비스 → Spring Data JPA �
 
 빌드만 확인할 때는 백엔드에서 `.\gradlew.bat build`를 실행합니다. 테스트는 같은 DDL을 H2에 적용하며 개발 DB와 실제 API 키를 사용하지 않습니다.
 
+### 기존 DB 업데이트
+
+기존 MySQL DB를 백업하고 백엔드를 중지한 뒤, 해당 DB를 선택한 상태에서 [일정 날짜 마이그레이션](skuniv-6885-main/sql/001-today-plan-date.sql)을 한 번 실행하세요. 시작 시각의 날짜를 보존하고 시작 시각이 없으면 종료 시각의 날짜를 사용합니다. 둘 다 없는 일정은 날짜 미지정으로 남습니다. 사용하지 않는 장소 유형 테이블과 시각 컬럼이 제거됩니다. 새 DB는 `script.sql`이 최신 스키마를 생성합니다.
+
 ## ER Diagram
 
 ```mermaid
 erDiagram
     USERS ||--o{ PLANNER : owns
     PLANNER ||--o{ TODAY_PLAN : contains
-    PLACE_TYPE o|--o{ TODAY_PLAN : classifies
     USERS {
         bigint id PK
         string email UK
@@ -45,30 +48,19 @@ erDiagram
         bigint today_plan_id PK
         bigint planner_no FK
         int today_no
-        int today_type FK
-        datetime start_at
-        datetime end_at
+        date plan_date
         string place_name
         string memo
         int budget_amount
     }
-    PLACE_TYPE {
-        int type_code PK
-        string type_name UK
-    }
 ```
 
-Planner는 여행 기간과 제목을, TodayPlan은 개별 활동의 시각·장소·메모·예산을 저장합니다. 한 플래너 안에서 today_no는 유일합니다.
+Planner는 여행 기간과 제목을, TodayPlan은 개별 활동의 날짜·장소·메모·예산을 저장합니다. 한 플래너 안에서 today_no는 유일합니다.
 
 ## API Endpoint
 
 | HTTP | 경로 |
 |---|---|
-| POST | `/api/place-types` |
-| GET | `/api/place-types/{typeCode}` |
-| GET | `/api/place-types` |
-| PUT | `/api/place-types/{typeCode}` |
-| DELETE | `/api/place-types/{typeCode}` |
 | POST | `/api/planners` |
 | GET | `/api/planners/{plannerNo}` |
 | GET | `/api/planners` |
@@ -86,10 +78,10 @@ Planner는 여행 기간과 제목을, TodayPlan은 개별 활동의 시각·장
 | POST | `/auth/additional-info` |
 | GET | `/user/additionalInfo/check` |
 
-플래너 목록은 선택적 `userId`, 세부 일정 목록은 `plannerNo`를 받습니다. 관광 검색은 `keyword`, 위치 검색은 `mapX`(경도)와 `mapY`(위도)를 받습니다. AI 요청 본문에는 `message`를 전달합니다. JWT 인증 요청은 `Authorization: Bearer <token>` 헤더를 사용합니다. Google 로그인 시작 경로는 `/oauth2/authorization/google`입니다.
+플래너 목록은 선택적 `userId`, 세부 일정 목록은 `plannerNo`를 받습니다. 세부 일정 생성·수정의 `planDate`는 선택한 일자를 `YYYY-MM-DD`로 전달합니다. 관광 검색은 `keyword`, 위치 검색은 `mapX`(경도)와 `mapY`(위도)를 받습니다. AI 요청 본문에는 `message`를 전달합니다. JWT 인증 요청은 `Authorization: Bearer <token>` 헤더를 사용합니다. Google 로그인 시작 경로는 `/oauth2/authorization/google`입니다.
 
 ## 검증 방법
 
-- 백엔드 폴더에서 `.\gradlew.bat build`를 실행합니다. 테스트는 H2에서 Spring MVC 매핑과 JWT를 사용하는 장소 유형 CRUD를 확인합니다.
+- 백엔드 폴더에서 `.\gradlew.bat build`를 실행합니다. 테스트는 H2에서 Spring MVC 매핑과 일정 날짜를 저장하는 세부 일정 CRUD를 확인합니다.
 - 프런트엔드 폴더에서 `npm run build`와 `npm test -- --watchAll=false --runInBand`를 실행합니다. 채팅과 자동 일정 생성 요청의 경로 및 본문을 검사합니다.
 - 실제 외부 연동을 확인하려면 개발용 자격 증명을 입력한 뒤 Google 로그인, 관광지 검색, AI 추천 저장을 순서대로 실행합니다. JWT 서명 키는 32바이트 이상의 난수를 Base64로 인코딩해 설정합니다.

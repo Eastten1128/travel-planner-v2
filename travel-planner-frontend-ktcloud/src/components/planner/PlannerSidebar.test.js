@@ -5,8 +5,8 @@ test("여행 기간의 빈 날짜를 표시하고 장소 추가에 선택 날짜
   const addPlace = jest.fn();
   render(<PlannerSidebar plannerStartday="2026-12-20" plannerEndday="2026-12-23"
     onAddPlace={addPlace} todayPlans={[
-      { id: 1, startDate: "2026-12-21", startAt: "15:00", title: "시장" },
-      { id: 2, startDate: "2026-12-21", startAt: "09:00", title: "박물관" },
+      { id: 1, planDate: "2026-12-21", todayNo: 2, title: "시장" },
+      { id: 2, planDate: "2026-12-21", todayNo: 1, title: "박물관" },
     ]} />);
   expect(screen.getAllByRole("heading").map(node => node.textContent)).toEqual([
     "12월 20일 (1일차)", "12월 21일 (2일차)", "12월 22일 (3일차)", "12월 23일 (4일차)",

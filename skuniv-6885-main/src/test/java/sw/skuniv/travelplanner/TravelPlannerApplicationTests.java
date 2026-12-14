@@ -19,24 +19,40 @@ class TravelPlannerApplicationTests {
     @Autowired private MockMvc http;
     @Autowired private UserRepository users;
     @Autowired private JwtUtil tokens;
+    @Autowired private com.fasterxml.jackson.databind.ObjectMapper json;
 
     @Test
-    void placeTypeCrudRequiresLoginAndPersistsChanges() throws Exception {
-        String path = "/api/place-types";
-        http.perform(get(path)).andExpect(status().isUnauthorized());
+    void todayPlanCrudPersistsDateWithoutTimeOrPlaceType() throws Exception {
         var dto = UserDTO.builder().email("api@example.test").name("tester").password("unused").build();
         var user = dto.toEntity();
         user.setRole(sw.skuniv.travelplanner.user.entity.User.Role.ROLE_USER);
         dto.setId(users.save(user).getId());
         String auth = "Bearer " + tokens.createAccessToken(dto);
-        http.perform(post(path).header("Authorization", auth).contentType("application/json")
-                .content("{\"typeCode\":77,\"typeName\":\"museum\"}")).andExpect(status().isCreated());
-        http.perform(put(path + "/77").header("Authorization", auth).contentType("application/json")
-                .content("{\"typeCode\":77,\"typeName\":\"park\"}")).andExpect(status().isOk());
-        http.perform(get(path + "/77").header("Authorization", auth))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.typeName").value("park"));
-        http.perform(delete(path + "/77").header("Authorization", auth)).andExpect(status().isNoContent());
-        http.perform(get(path + "/77").header("Authorization", auth)).andExpect(status().isNotFound());
+        String planner = http.perform(post("/api/planners").header("Authorization", auth)
+                .contentType("application/json").content("""
+                    {"userId":%d,"plannerTitle":"Trip","plannerStartday":"2026-12-20","plannerEndday":"2026-12-23"}
+                    """.formatted(dto.getId())))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        long plannerNo = json.readTree(planner).get("plannerNo").asLong();
+        String path = "/api/today-plans";
+        String body = """
+            {"plannerNo":%d,"todayNo":1,"planDate":"2026-12-21","placeName":"Museum"}
+            """.formatted(plannerNo);
+        String created = http.perform(post(path).header("Authorization", auth)
+                .contentType("application/json").content(body))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.planDate").value("2026-12-21"))
+                .andExpect(jsonPath("$.startAt").doesNotExist()).andExpect(jsonPath("$.endAt").doesNotExist())
+                .andExpect(jsonPath("$.todayTypeCode").doesNotExist())
+                .andReturn().getResponse().getContentAsString();
+        String item = path + "/" + json.readTree(created).get("todayPlanId").asLong();
+        http.perform(put(item).header("Authorization", auth).contentType("application/json")
+                .content(body.replace("2026-12-21", "2026-12-22"))).andExpect(status().isOk());
+        http.perform(get(item).header("Authorization", auth)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.planDate").value("2026-12-22"));
+        http.perform(get(path).header("Authorization", auth).param("plannerNo", String.valueOf(plannerNo)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].planDate").value("2026-12-22"));
+        http.perform(delete(item).header("Authorization", auth)).andExpect(status().isNoContent());
+        http.perform(get(item).header("Authorization", auth)).andExpect(status().isNotFound());
     }
 
     @Autowired
@@ -52,11 +68,6 @@ class TravelPlannerApplicationTests {
             }
         });
         org.assertj.core.api.Assertions.assertThat(actual).containsExactlyInAnyOrder(
-            "POST /api/place-types",
-            "GET /api/place-types/{typeCode}",
-            "GET /api/place-types",
-            "PUT /api/place-types/{typeCode}",
-            "DELETE /api/place-types/{typeCode}",
             "POST /api/planners",
             "GET /api/planners/{plannerNo}",
             "GET /api/planners",

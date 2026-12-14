@@ -19,8 +19,7 @@ export function groupPlansByDate(start, end, plans) {
   }
 
   for (const plan of plans) {
-    const date = dateKey(plan.startDate) ?? dateKey(plan.startAtDateTime) ?? dateKey(plan.startAt)
-      ?? dateKey(plan.start_at) ?? dateKey(plan.todayPlanDate) ?? dateKey(plan.date);
+    const date = dateKey(plan.planDate);
     if (!groups.has(date)) {
       groups.set(date, { date, label: date ? monthDay(date) : "날짜 미지정", plans: [] });
     }
@@ -28,7 +27,7 @@ export function groupPlansByDate(start, end, plans) {
   }
 
   for (const group of groups.values()) {
-    group.plans.sort((a, b) => String(a.startAt ?? a.start_at ?? "").localeCompare(String(b.startAt ?? b.start_at ?? "")));
+    group.plans.sort((a, b) => (a.todayNo ?? Infinity) - (b.todayNo ?? Infinity));
   }
   return [...groups.values()].sort((a, b) => (a.date ?? "z").localeCompare(b.date ?? "z"));
 }

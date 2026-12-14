@@ -1,80 +1,6 @@
 // 일정 상세 편집 패널 - 선택된 TodayPlan 정보를 수정/저장
 import React, { useEffect, useState } from "react";
 
-const pad2 = (num) => String(num).padStart(2, "0");
-
-const toTimeInputValue = (value) => {
-  if (!value) {
-    return "";
-  }
-
-  if (typeof value === "string") {
-    const timeMatch =
-      value.match(/T(\d{2}:\d{2}(?::\d{2})?)/) ||
-      value.match(/\s(\d{2}:\d{2}(?::\d{2})?)/);
-
-    if (timeMatch) {
-      return timeMatch[1].slice(0, 5);
-    }
-
-    if (/^\d{2}:\d{2}:\d{2}$/.test(value)) {
-      return value.slice(0, 5);
-    }
-
-    if (/^\d{2}:\d{2}$/.test(value)) {
-      return value;
-    }
-  }
-
-  if (value instanceof Date) {
-    return `${pad2(value.getHours())}:${pad2(value.getMinutes())}`;
-  }
-
-  return "";
-};
-
-const sanitizeTimeInput = (value) => {
-  if (!value) {
-    return "";
-  }
-
-  if (/^\d{2}:\d{2}$/.test(value)) {
-    return value;
-  }
-
-  if (/^\d{2}:\d{2}:\d{2}$/.test(value)) {
-    return value.slice(0, 5);
-  }
-
-  return "";
-};
-
-const toDateInputValue = (value) => {
-  if (!value) return "";
-
-  if (typeof value === "string") {
-    if (/^\d{4}-\d{2}-\d{2}/.test(value)) {
-      return value.slice(0, 10);
-    }
-
-    if (value.includes("T")) {
-      return value.split("T")[0];
-    }
-  }
-
-  if (value instanceof Date) {
-    return `${value.getFullYear()}-${pad2(value.getMonth() + 1)}-${pad2(value.getDate())}`;
-  }
-
-  return "";
-};
-
-const splitDateAndTime = (value) => {
-  const date = toDateInputValue(value);
-  const time = toTimeInputValue(value);
-  return { date, time };
-};
-
 export default function ItineraryItemDetails({
   place,
   onSave,
@@ -82,59 +8,30 @@ export default function ItineraryItemDetails({
   plannerStartday,
   plannerEndday,
 }) {
-  const initialStart = splitDateAndTime(place.startAtDateTime ?? place.startAt);
-  const initialEnd = splitDateAndTime(place.endAtDateTime ?? place.endAt);
-
-  const fallbackStartDate =
-    place.startDate || place.todayPlanDate || plannerStartday || "";
-  const fallbackEndDate = place.endDate || place.todayPlanDate || plannerEndday || "";
-
   const [placeName, setPlaceName] = useState(place.title || place.placeName || "");
-  const [startDate, setStartDate] = useState(initialStart.date || fallbackStartDate);
-  const [endDate, setEndDate] = useState(initialEnd.date || fallbackEndDate);
-  const [startAt, setStartAt] = useState(initialStart.time);
-  const [endAt, setEndAt] = useState(initialEnd.time);
+  const [planDate, setPlanDate] = useState(place.planDate || "");
+
   const [budgetAmount, setBudgetAmount] = useState(place.budgetAmount ?? "");
   const [memo, setMemo] = useState(place.memo || "");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     setPlaceName(place.title || place.placeName || "");
-    const nextStart = splitDateAndTime(place.startAtDateTime ?? place.startAt);
-    const nextEnd = splitDateAndTime(place.endAtDateTime ?? place.endAt);
-    setStartDate(nextStart.date || place.startDate || place.todayPlanDate || plannerStartday || "");
-    setEndDate(nextEnd.date || place.endDate || place.todayPlanDate || plannerEndday || "");
-    setStartAt(nextStart.time);
-    setEndAt(nextEnd.time);
+    setPlanDate(place.planDate || "");
     setBudgetAmount(
       place.budgetAmount === null || place.budgetAmount === undefined ? "" : place.budgetAmount
     );
     setMemo(place.memo || "");
-  }, [place, plannerStartday, plannerEndday]);
+  }, [place]);
 
   const handleSave = async () => {
     if (!placeName.trim()) {
       alert("장소명을 입력하세요.");
       return;
     }
-    if (!startDate || !endDate || !startAt || !endAt) {
-      alert("시작/종료 날짜와 시간을 모두 입력하세요.");
-      return;
-    }
-
-    const sanitizedStart = sanitizeTimeInput(startAt);
-    const sanitizedEnd = sanitizeTimeInput(endAt);
-
-    if (!sanitizedStart || !sanitizedEnd) {
-      alert("시작/종료 시간을 올바르게 입력하세요.");
-      return;
-    }
-
-    const startDateTime = `${startDate}T${sanitizedStart.length === 5 ? `${sanitizedStart}:00` : sanitizedStart}`;
-    const endDateTime = `${endDate}T${sanitizedEnd.length === 5 ? `${sanitizedEnd}:00` : sanitizedEnd}`;
-
-    if (new Date(startDateTime) >= new Date(endDateTime)) {
-      alert("종료 시간은 시작 시간 이후여야 합니다.");
+    if (planDate && ((plannerStartday && planDate < plannerStartday) ||
+        (plannerEndday && planDate > plannerEndday))) {
+      alert("여행 기간 내 날짜를 선택하세요.");
       return;
     }
 
@@ -149,10 +46,7 @@ export default function ItineraryItemDetails({
       await onSave({
         plannerNo: place.plannerNo ?? null,
         placeName: placeName.trim(),
-        startAt: startDateTime,
-        endAt: endDateTime,
-        startDate,
-        endDate,
+        planDate: planDate || null,
         budgetAmount:
           budgetAmount === "" || Number.isNaN(numericBudget) ? null : numericBudget,
         memo,
@@ -178,46 +72,17 @@ export default function ItineraryItemDetails({
       {place.addr && <p className="mt-2 text-sm text-gray-600">{place.addr}</p>}
 
       <div className="mt-4 space-y-3 text-sm">
-        <div className="flex items-center gap-3">
-          <label className="text-xs font-semibold text-gray-500">시작 날짜</label>
+        <label className="flex items-center gap-3 text-xs font-semibold text-gray-500">
+          일정 날짜
           <input
             type="date"
-            value={startDate}
+            value={planDate}
             min={plannerStartday || undefined}
             max={plannerEndday || undefined}
-            onChange={(e) => setStartDate(e.target.value)}
-            className="flex-1 rounded-2xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm outline-none transition focus:border-gray-400 focus:bg-white"
+            onChange={(event) => setPlanDate(event.target.value)}
+            className="min-w-0 flex-1 rounded-2xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm"
           />
-        </div>
-        <div className="flex items-center gap-3">
-          <label className="text-xs font-semibold text-gray-500">시작 시간</label>
-          <input
-            type="time"
-            value={startAt}
-            onChange={(e) => setStartAt(e.target.value)}
-            className="flex-1 rounded-2xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm outline-none transition focus:border-gray-400 focus:bg-white"
-          />
-        </div>
-        <div className="flex items-center gap-3">
-          <label className="text-xs font-semibold text-gray-500">종료 날짜</label>
-          <input
-            type="date"
-            value={endDate}
-            min={plannerStartday || undefined}
-            max={plannerEndday || undefined}
-            onChange={(e) => setEndDate(e.target.value)}
-            className="flex-1 rounded-2xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm outline-none transition focus:border-gray-400 focus:bg-white"
-          />
-        </div>
-        <div className="flex items-center gap-3">
-          <label className="text-xs font-semibold text-gray-500">종료 시간</label>
-          <input
-            type="time"
-            value={endAt}
-            onChange={(e) => setEndAt(e.target.value)}
-            className="flex-1 rounded-2xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm outline-none transition focus:border-gray-400 focus:bg-white"
-          />
-        </div>
+        </label>
         <div>
           <label className="mb-1 block text-xs font-semibold text-gray-500">활동 장소명</label>
           <input

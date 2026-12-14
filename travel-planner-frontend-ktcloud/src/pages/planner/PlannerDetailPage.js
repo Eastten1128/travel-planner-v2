@@ -88,50 +88,6 @@ const ensurePlanId = (plan) => {
   return candidate !== undefined && candidate !== null ? candidate : null;
 };
 
-// 두 자리로 고정된 숫자 문자열 생성
-const pad2 = (value) => String(value).padStart(2, "0");
-
-// Date 객체를 로컬 기준 YYYY-MM-DD 문자열로 변환 (타임존 변환 방지)
-const formatLocalDate = (date) =>
-  `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
-
-// Date 객체를 로컬 기준 HH:mm:ss 문자열로 변환 (타임존 변환 방지)
-const formatLocalTime = (date) =>
-  `${pad2(date.getHours())}:${pad2(date.getMinutes())}:${pad2(date.getSeconds())}`;
-
-
-
-// Date/문자열 시간을 HH:mm 형태로 정리해 화면 표시용으로 사용
-const normalizeTimeForDisplay = (value) => {
-  if (!value) {
-    return "";
-  }
-
-  if (typeof value === "string") {
-      const timeMatch =
-      value.match(/T(\d{2}:\d{2}(?::\d{2})?)/) ||
-      value.match(/\s(\d{2}:\d{2}(?::\d{2})?)/);
-
-    if (timeMatch) {
-      return timeMatch[1].slice(0, 5);
-    }
-
-    if (/^\d{2}:\d{2}:\d{2}$/.test(value)) {
-      return value.slice(0, 5);
-    }
-
-    if (/^\d{2}:\d{2}$/.test(value)) {
-      return value;
-    }
-  }
-
-  if (value instanceof Date) {
-    return formatLocalTime(value).slice(0, 5);
-  }
-
-  return "";
-};
-
 const normalizeNumeric = (value) => {
   if (value === null || value === undefined || value === "") {
     return null;
@@ -142,64 +98,6 @@ const normalizeNumeric = (value) => {
     return null;
   }
   return numeric;
-};
-
-const toTimeWithSeconds = (value) => {
-  if (!value) {
-    return null;
-  }
-
-  if (typeof value === "string") {
-    const timeMatch =
-      value.match(/T(\d{2}:\d{2}(?::\d{2})?)/) ||
-      value.match(/\s(\d{2}:\d{2}(?::\d{2})?)/);
-
-    if (timeMatch) {
-      const timePart = timeMatch[1];
-      return /^\d{2}:\d{2}:\d{2}$/.test(timePart)
-        ? timePart
-        : `${timePart.slice(0, 5)}:00`;
-    }
-
-    if (/^\d{2}:\d{2}$/.test(value)) {
-      return `${value}:00`;
-    }
-
-    if (/^\d{2}:\d{2}:\d{2}$/.test(value)) {
-      return value;
-    }
-  }
-
-  if (value instanceof Date) {
-    return formatLocalTime(value);
-  }
-
-  return null;
-};
-
-const extractDatePart = (value) => {
-  if (!value) return null;
-
-  if (typeof value === "string") {
-    const match = value.match(/^\d{4}-\d{2}-\d{2}/);
-    if (match) {
-      return match[0];
-    }
-    if (value.includes("T")) {
-      return value.split("T")[0];
-    }
-  }
-
-  if (value instanceof Date) {
-    return formatLocalDate(value);
-  }
-
-  const parsed = new Date(value);
-  if (!Number.isNaN(parsed.getTime())) {
-    return formatLocalDate(parsed);
-  }
-
-  return null;
 };
 
 // 백엔드 응답/검색 결과를 화면에서 사용하기 좋은 TodayPlan 구조로 변환
@@ -220,39 +118,6 @@ const normalizePlan = (plan, fallbackPlannerNo) => {
     plan.firstimage ||
     null;
 
-  const startDate =
-    extractDatePart(plan.startAt) ??
-    extractDatePart(plan.todayPlanDate) ??
-    extractDatePart(plan.planDate) ??
-    extractDatePart(plan.todayDate) ??
-    extractDatePart(plan.travelDate) ??
-    null;
-
-  const endDate =
-    extractDatePart(plan.endAt) ??
-    extractDatePart(plan.todayPlanDate) ??
-    extractDatePart(plan.planDate) ??
-    extractDatePart(plan.todayDate) ??
-    extractDatePart(plan.travelDate) ??
-    null;
-
-  const startTime = normalizeTimeForDisplay(plan.startAt);
-  const endTime = normalizeTimeForDisplay(plan.endAt);
-
-  const startAtDateTime =
-    startDate && startTime
-      ? `${startDate}T${toTimeWithSeconds(startTime)}`
-      : typeof plan.startAt === "string"
-        ? plan.startAt
-        : null;
-
-  const endAtDateTime =
-    endDate && endTime
-      ? `${endDate}T${toTimeWithSeconds(endTime)}`
-      : typeof plan.endAt === "string"
-        ? plan.endAt
-        : null;
-
   return {
     ...plan,
     id: resolvedId,
@@ -265,12 +130,6 @@ const normalizePlan = (plan, fallbackPlannerNo) => {
     address: addressText,
     imageUrl: imageUrl,
     image: imageUrl ?? plan.image ?? null,
-    startAt: startTime,
-    endAt: endTime,
-    startDate,
-    endDate,
-    startAtDateTime,
-    endAtDateTime,
     budgetAmount: normalizeNumeric(plan.budgetAmount),
     memo: plan.memo ?? "",
   };
@@ -590,7 +449,7 @@ const PlannerDetailPage = () => {
         ...plan,
         contentId: plan.contentId ?? plan.id,
         id: generateClientId(),
-        todayPlanDate: searchDate ?? plan.todayPlanDate,
+        planDate: searchDate ?? plan.planDate ?? startDay,
         placeName: plan.placeName ?? plan.title ?? "",
         title: plan.title ?? plan.placeName ?? "",
         addr: plan.addr ?? plan.address ?? "",
@@ -672,10 +531,7 @@ const PlannerDetailPage = () => {
   const handleSaveTodayPlan = async ({
     plannerNo,
     placeName,
-    startAt,
-    endAt,
-    startDate,
-    endDate,
+    planDate,
     budgetAmount,
     memo,
   }) => {
@@ -691,58 +547,8 @@ const PlannerDetailPage = () => {
     return;
   }
 
-  // 1) 시간 부분을 HH:mm:ss 로 정규화
-  const sanitizedStartTime =
-    toTimeWithSeconds(startAt) ??
-    toTimeWithSeconds(selectedPlan.startAtDateTime) ??
-    toTimeWithSeconds(selectedPlan.startAt);
-  const sanitizedEndTime =
-    toTimeWithSeconds(endAt) ??
-    toTimeWithSeconds(selectedPlan.endAtDateTime) ??
-    toTimeWithSeconds(selectedPlan.endAt);
-
-  if (!sanitizedStartTime || !sanitizedEndTime) {
-    alert("시작 시간과 종료 시간을 올바르게 입력해주세요.");
-    return;
-  }
-
-  // 2) 날짜 부분(todayPlanDate 등)에서 yyyy-MM-dd 추출
-  const startDatePart =
-    startDate ??
-    extractDatePart(startAt) ??
-    selectedPlan.startDate ??
-    extractDatePart(selectedPlan.startAtDateTime) ??
-    extractDatePart(selectedPlan.todayPlanDate) ??
-    extractDatePart(selectedPlan.planDate) ??
-    extractDatePart(selectedPlan.todayDate) ??
-    extractDatePart(selectedPlan.travelDate) ??
-    formatLocalDate(new Date());
-
-  const endDatePart =
-    endDate ??
-    extractDatePart(endAt) ??
-    selectedPlan.endDate ??
-    extractDatePart(selectedPlan.endAtDateTime) ??
-    extractDatePart(selectedPlan.todayPlanDate) ??
-    extractDatePart(selectedPlan.planDate) ??
-    extractDatePart(selectedPlan.todayDate) ??
-    extractDatePart(selectedPlan.travelDate) ??
-    formatLocalDate(new Date());
-
-  // 3) LocalDateTime 형식으로 합치기: yyyy-MM-ddTHH:mm:ss
-  // 로컬 시간 문자열을 그대로 서버에 전달하여 타임존 꼬임을 방지
-
-  const startDateTime = `${startDatePart}T${sanitizedStartTime}`;
-  const endDateTime = `${endDatePart}T${sanitizedEndTime}`;
-
-  if (new Date(startDateTime) >= new Date(endDateTime)) {
-    alert("종료 시간은 시작 시간 이후여야 합니다.");
-    return;
-  }
-
-  const numericBudget = normalizeNumeric(budgetAmount);
   const resolvedBudget =
-    numericBudget ?? normalizeNumeric(selectedPlan.budgetAmount);
+    normalizeNumeric(budgetAmount) ?? normalizeNumeric(selectedPlan.budgetAmount);
   const numericPlannerNo = Number(resolvedPlannerNo);
 
   if (Number.isNaN(numericPlannerNo)) {
@@ -778,21 +584,6 @@ const PlannerDetailPage = () => {
   })();
 
 
-  const placeTypeCandidate =
-    selectedPlan.placeTypeId ??
-    selectedPlan.placeTypeNo ??
-    selectedPlan.placeType?.id ??
-    selectedPlan.contentTypeId ??
-    selectedPlan.contenttypeid ??
-    null;
-  const resolvedPlaceTypeId = (() => {
-    if (placeTypeCandidate === null || placeTypeCandidate === undefined) {
-      return null;
-    }
-    const numericType = Number(placeTypeCandidate);
-    return Number.isNaN(numericType) ? null : numericType;
-  })();
-
   const placeRefCandidate =
     selectedPlan.placeRef ??
     selectedPlan.contentId ??
@@ -802,27 +593,15 @@ const PlannerDetailPage = () => {
     selectedPlan.id ??
     null;
 
-  const todayPlanDate =
-    selectedPlan.todayPlanDate ??
-    selectedPlan.planDate ??
-    selectedPlan.todayDate ??
-    selectedPlan.travelDate ??
-    null;
-
   const baseRequest = {
     plannerNo: numericPlannerNo,
     todayNo: resolvedTodayNo,
     placeName:
       placeName ?? selectedPlan.placeName ?? selectedPlan.title ?? "",
-    startAt: startDateTime,
-    endAt: endDateTime,
+    planDate,
     ...(resolvedBudget !== null ? { budgetAmount: resolvedBudget } : {}),
     memo: resolvedMemo,
   };
-
-  if (resolvedPlaceTypeId !== null) {
-    baseRequest.placeTypeId = resolvedPlaceTypeId;
-  }
 
   if (placeRefCandidate !== null && placeRefCandidate !== undefined) {
     baseRequest.placeRef = String(placeRefCandidate);
@@ -845,8 +624,7 @@ const PlannerDetailPage = () => {
         ...selectedPlan,
         ...responseData,
         plannerNo: numericPlannerNo,
-        startDate: startDatePart,
-        endDate: endDatePart,
+        planDate: responseData.planDate ?? planDate,
         todayPlanNo:
           responseData?.todayPlanNo ??
           responseData?.todayPlanId ??
@@ -858,21 +636,9 @@ const PlannerDetailPage = () => {
           selectedPlan.placeName ??
           selectedPlan.title ??
           "",
-        // 여기에는 LocalDateTime을 넣지만, normalizePlan에서 화면용 HH:mm로 다시 잘라줄 것
-        startAt: startDateTime,
-        endAt: endDateTime,
-        startAtDateTime: startDateTime,
-        endAtDateTime: endDateTime,
         budgetAmount:
           resolvedBudget ?? normalizeNumeric(selectedPlan.budgetAmount) ?? null,
         memo: resolvedMemo,
-        todayPlanDate:
-          responseData?.todayPlanDate ??
-          todayPlanDate ??
-          selectedPlan.todayPlanDate ??
-          selectedPlan.planDate ??
-          selectedPlan.todayDate ??
-          null,
         todayNo:
           responseData?.todayNo ??
           responseData?.sequence ??

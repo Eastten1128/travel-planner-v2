@@ -126,9 +126,6 @@ public class TravelChatService {
             TodayPlanRequest todayReq = TodayPlanRequest.builder()
                     .plannerNo(savedPlanner.getPlannerNo())
                     .todayNo(todayNo++)          // ✅ 여기 필수
-                    .todayTypeCode(null)
-                    .startAt(null)
-                    .endAt(null)
                     .placeName(place.getName())
                     .placeRef(place.getAddress())
                     .memo(place.getReason())
