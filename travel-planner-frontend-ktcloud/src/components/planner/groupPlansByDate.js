@@ -29,5 +29,29 @@ export function groupPlansByDate(start, end, plans) {
   for (const group of groups.values()) {
     group.plans.sort((a, b) => (a.todayNo ?? Infinity) - (b.todayNo ?? Infinity));
   }
-  return [...groups.values()].sort((a, b) => (a.date ?? "z").localeCompare(b.date ?? "z"));
+  let nextVisitNumber = 1;
+  return [...groups.values()]
+    .sort((a, b) => (a.date ?? "z").localeCompare(b.date ?? "z"))
+    .map((group) => {
+      const firstVisitNumber = nextVisitNumber;
+      nextVisitNumber += group.plans.length;
+      return { ...group, firstVisitNumber };
+    });
+}
+
+export function getPlannerMarkers(groups) {
+  return groups.flatMap(({ plans, firstVisitNumber }) =>
+    plans.flatMap((plan, index) => {
+      const { latitude, longitude } = plan;
+      if (!Number.isFinite(latitude) || !Number.isFinite(longitude) ||
+          Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
+        return [];
+      }
+      return [{
+        label: firstVisitNumber + index,
+        title: plan.placeName || plan.title || "이름 없는 일정",
+        position: { lat: latitude, lng: longitude },
+      }];
+    })
+  );
 }

@@ -8,12 +8,13 @@ const PlannerSidebar = ({
   todayPlans = [],
   plannerStartday,
   plannerEndday,
+  dateGroups,
   onSelectPlan,
   selectedPlanId,
   onRemove,
   onSave,
 }) => {
-  const groups = groupPlansByDate(plannerStartday, plannerEndday, todayPlans);
+  const groups = dateGroups ?? groupPlansByDate(plannerStartday, plannerEndday, todayPlans);
   const totalBudget = todayPlans.reduce((sum, plan) => sum + (Number(plan.budgetAmount ?? plan.budget_amount ?? plan.budget) || 0), 0);
 
   return (
@@ -60,7 +61,7 @@ const PlannerSidebar = ({
                   {group.label}
                 </h3>
                 <div className="ml-2 space-y-2 border-l-2 border-dashed border-gray-300 pl-4">
-                  {group.plans.map((plan) => {
+                  {group.plans.map((plan, index) => {
                     const planId = plan.todayPlanNo ?? plan.todayPlanId ?? plan.id;
                     const title = plan.placeName || plan.title || "이름 없는 일정";
                     const image = plan.imageUrl || plan.image || plan.thumbnail;
@@ -88,6 +89,7 @@ const PlannerSidebar = ({
                         )}
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-semibold text-gray-900">
+                            <span className="mr-1 text-emerald-700">{group.firstVisitNumber + index}.</span>
                             {title}
                           </p>
                           <p className="text-[11px] font-medium text-gray-500">

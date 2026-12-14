@@ -29,16 +29,8 @@ import {
   getTodayPlansByPlanner
 } from "../../api/todayplan";
 import PlannerMap from "../../components/places/PlannerMap";
+import { getPlannerMarkers, groupPlansByDate } from "../../components/planner/groupPlansByDate";
 
-
-const TEST_MARKERS = [
-  {
-    id: 1,
-    label: 1,
-    title: "테스트 관광지",
-    position: { lat: 37.5796, lng: 126.977 },
-  },
-];
 
 // 로컬에서 임시로 식별자를 생성해 중복 추가를 방지
 const generateClientId = () => {
@@ -119,6 +111,8 @@ const normalizePlan = (plan, fallbackPlannerNo) => {
   const resolvedId = existingId ?? generateClientId();
   const titleText = plan.placeName || plan.title || plan.name || "";
   const addressText = plan.addr || plan.address || plan.location || "";
+  const latitude = normalizeCoordinate(plan.latitude ?? plan.lat ?? plan.mapy ?? plan.mapY);
+  const longitude = normalizeCoordinate(plan.longitude ?? plan.lng ?? plan.mapx ?? plan.mapX);
   const imageUrl =
     plan.imageUrl ||
     plan.image ||
@@ -139,6 +133,8 @@ const normalizePlan = (plan, fallbackPlannerNo) => {
     address: addressText,
     imageUrl: imageUrl,
     image: imageUrl ?? plan.image ?? null,
+    latitude,
+    longitude,
     budgetAmount: normalizeNumeric(plan.budgetAmount),
     memo: plan.memo ?? "",
   };
@@ -203,15 +199,12 @@ const isSameIdentifier = (plan, identifier) => {
 };
 
 const normalizeCoordinate = (value) => {
-  if (value === null || value === undefined || value === "") {
+  if (value == null || (typeof value === "string" && value.trim() === "")) {
     return null;
   }
 
   const numeric = Number(value);
-  if (Number.isNaN(numeric)) {
-    return null;
-  }
-  return numeric;
+  return Number.isFinite(numeric) ? numeric : null;
 };
 
 const PlannerDetailPage = () => {
@@ -607,6 +600,8 @@ const PlannerDetailPage = () => {
       placeName ?? selectedPlan.placeName ?? selectedPlan.title ?? "",
     planDate,
     ...(resolvedBudget !== null ? { budgetAmount: resolvedBudget } : {}),
+    latitude: selectedPlan.latitude ?? null,
+    longitude: selectedPlan.longitude ?? null,
     memo: resolvedMemo,
   };
 
@@ -725,12 +720,6 @@ const PlannerDetailPage = () => {
       return;
     }
 
-      alert("플래너가 저장되었습니다.");
-    } catch (error) {
-      console.error("플래너 저장 중 오류:", error);
-      alert("플래너 저장에 실패했습니다.");
-    }
-  };
     try {
       const plannerNoToSave = currentPlanner.plannerNo;
       const response = await client.put(`/api/planners/${plannerNoToSave}`, {
@@ -741,6 +730,18 @@ const PlannerDetailPage = () => {
       setCurrentPlanner((prev) =>
         prev?.plannerNo === plannerNoToSave ? { ...prev, ...response.data } : prev
       );
+      alert("플래너가 저장되었습니다.");
+    } catch (error) {
+      console.error("플래너 저장 중 오류:", error);
+      alert("플래너 저장에 실패했습니다.");
+    }
+  };
+
+  const dateGroups = useMemo(
+    () => groupPlansByDate(startDay, endDay, todayPlans),
+    [startDay, endDay, todayPlans]
+  );
+  const markers = useMemo(() => getPlannerMarkers(dateGroups), [dateGroups]);
 
   const selectedPlanId = useMemo(
     () => (selectedPlan ? getPlanIdentifier(selectedPlan) : null),
@@ -752,7 +753,7 @@ const PlannerDetailPage = () => {
       <Navbar />
       <main className="relative flex min-h-0 flex-1 flex-col bg-gray-100 lg:overflow-hidden">
         <div className="h-[55dvh] bg-gray-100 lg:absolute lg:inset-0 lg:h-full">
-          <PlannerMap markers={TEST_MARKERS} />
+          <PlannerMap markers={markers} />
         </div>
 
         <div className="relative grid gap-3 p-3 lg:pointer-events-none lg:absolute lg:inset-0 lg:grid-cols-[20%_20%_minmax(0,1fr)_20%] lg:grid-rows-[minmax(0,1fr)] lg:items-start">
@@ -782,8 +783,7 @@ const PlannerDetailPage = () => {
               onTitleChange={setPlannerTitle}
               todayPlans={todayPlans}
               onAddPlace={searchForDay}
-              plannerStartday={startDay}
-              plannerEndday={endDay}
+              dateGroups={dateGroups}
               onSelectPlan={handleSelectSidebarItem}
               selectedPlanId={selectedPlanId}
               onRemove={handleRemovePlan}

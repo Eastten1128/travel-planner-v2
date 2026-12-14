@@ -9,6 +9,7 @@ function loadMaps() {
     mapsPromise = Promise.all([
       importLibrary("maps"),
       importLibrary("marker"),
+      importLibrary("core"),
     ]);
   }
 
@@ -25,7 +26,7 @@ export default function PlannerMap({ markers }) {
 
     /*AdvancedMarkerElement: 핀의 좌표, PinElement: 핀 번호 */
     loadMaps()
-      .then(([{ Map }, { AdvancedMarkerElement, PinElement }]) => {
+      .then(([{ Map }, { AdvancedMarkerElement, PinElement }, { LatLngBounds }]) => {
         if (!active || !containerRef.current) return;
 
         const map = new Map(containerRef.current, {
@@ -34,7 +35,7 @@ export default function PlannerMap({ markers }) {
           mapId: process.env.REACT_APP_GOOGLE_MAPS_MAP_ID || "DEMO_MAP_ID",
         });
 
-        setMapContext({ map, AdvancedMarkerElement, PinElement });
+        setMapContext({ map, AdvancedMarkerElement, PinElement, LatLngBounds });
       })
       .catch(() => {
         if (active) setLoadFailed(true);
@@ -48,7 +49,7 @@ export default function PlannerMap({ markers }) {
   useEffect(() => {
     if (!mapContext) return;
 
-    const { map, AdvancedMarkerElement, PinElement } = mapContext;
+    const { map, AdvancedMarkerElement, PinElement, LatLngBounds } = mapContext;
     const renderedMarkers = markers.map(({ position, title, label }) => {
       const marker = new AdvancedMarkerElement({
         map,
@@ -59,6 +60,15 @@ export default function PlannerMap({ markers }) {
       marker.append(new PinElement({ glyphText: String(label) }));
       return marker;
     });
+
+    if (markers.length === 1) {
+      map.panTo(markers[0].position);
+      map.setZoom(14);
+    } else if (markers.length > 1) {
+      const bounds = new LatLngBounds();
+      markers.forEach(({ position }) => bounds.extend(position));
+      map.fitBounds(bounds);
+    }
 
     return () => {
       renderedMarkers.forEach((marker) => {
