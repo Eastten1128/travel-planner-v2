@@ -28,8 +28,17 @@ import {
   deleteTodayPlan,
   getTodayPlansByPlanner
 } from "../../api/todayplan";
-import GoogleMap from "../../components/places/GoogleMap";
+import PlannerMap from "../../components/places/PlannerMap";
 
+
+const TEST_MARKERS = [
+  {
+    id: 1,
+    label: 1,
+    title: "테스트 관광지",
+    position: { lat: 37.5796, lng: 126.977 },
+  },
+];
 
 // 로컬에서 임시로 식별자를 생성해 중복 추가를 방지
 const generateClientId = () => {
@@ -743,7 +752,7 @@ const PlannerDetailPage = () => {
       <Navbar />
       <main className="relative flex min-h-0 flex-1 flex-col bg-gray-100 lg:overflow-hidden">
         <div className="h-[55dvh] bg-gray-100 lg:absolute lg:inset-0 lg:h-full">
-          <GoogleMap query={selectedPlan?.placeName || selectedPlan?.title || "Seoul"} />
+          <PlannerMap markers={TEST_MARKERS} />
         </div>
 
         <div className="relative grid gap-3 p-3 lg:pointer-events-none lg:absolute lg:inset-0 lg:grid-cols-[20%_20%_minmax(0,1fr)_20%] lg:grid-rows-[minmax(0,1fr)] lg:items-start">
