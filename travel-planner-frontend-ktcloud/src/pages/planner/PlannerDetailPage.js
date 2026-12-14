@@ -16,7 +16,6 @@ import {
   Button,
 } from "@mui/material";
 import Navbar from "../../components/navigation/SignedInNavbar";
-import Footer from "../../components/layout/Footer";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import PlaceSearchPanel from "../../components/places/PlaceSearchPanel";
 import PlannerSidebar from "../../components/planner/PlannerSidebar";
@@ -528,13 +527,8 @@ const PlannerDetailPage = () => {
         selectedPlanner?.plannerNo ?? selectedPlanner?.id ?? null
       );
 
-      if (normalizedPlans.length > 0) {
-        setSelectedPlan(normalizedPlans[0]);
-        setDetailOpen(true);
-      } else {
-        setSelectedPlan(null);
-        setDetailOpen(false);
-      }
+      setSelectedPlan(null);
+      setDetailOpen(false);
     } catch (error) {
       console.error("플래너 정보를 불러오지 못했습니다:", error);
     }
@@ -971,12 +965,6 @@ const PlannerDetailPage = () => {
         });
         const newPlanner = response ?? {};
         setCurrentPlanner(newPlanner);
-        const normalizedPlans = normalizePlannerPlans(newPlanner);
-        setTodayPlans(normalizedPlans);
-        if (normalizedPlans.length > 0) {
-          setSelectedPlan(normalizedPlans[0]);
-          setDetailOpen(true);
-        }
         await loadPlannerData(currentUserId);
       }
 
@@ -993,73 +981,52 @@ const PlannerDetailPage = () => {
     [selectedPlan]
   );
 
-  // 페이지 레이아웃: 좌측 3(사이드바/검색) : 우측 7(지도/상세) 비율의 전체 화면 구성
   return (
-    <>
+    <div className="flex min-h-[100dvh] flex-col lg:h-[100dvh]">
       <Navbar />
-      <main className="flex min-h-screen flex-col bg-gray-100">
-        <div className="flex flex-1 flex-col gap-4 px-4 py-6 lg:px-8">
-          <div className="flex flex-1 flex-col gap-4 lg:flex-row">
-            <div className="flex flex-col gap-4 lg:basis-[30%] lg:max-w-[32%]">
-              <div className="flex-1">
-                <PlannerSidebar
-                  plannerTitle={plannerTitle}
-                  onTitleChange={setPlannerTitle}
-                  todayPlans={todayPlans}
-                  onAddPlace={searchForDay}
-                  plannerStartday={startDay}
-                  plannerEndday={endDay}
-                  onSelectPlan={handleSelectSidebarItem}
-                  selectedPlanId={selectedPlanId}
-                  onRemove={handleRemovePlan}
-                  onSave={handleSavePlanner}
-                />
-              </div>
+      <main className="relative flex min-h-0 flex-1 flex-col bg-gray-100 lg:overflow-hidden">
+        <div className="h-[55dvh] bg-gray-100 lg:absolute lg:inset-0 lg:h-full">
+          <GoogleMap query={selectedPlan?.placeName || selectedPlan?.title || "Seoul"} />
+        </div>
 
-              <div className="flex-1">
-                <PlaceSearchPanel inputRef={searchInput} targetDate={searchDate} onAddPlan={handleAddPlan} />
-              </div>
+        <div className="relative grid gap-3 p-3 lg:pointer-events-none lg:absolute lg:inset-0 lg:grid-cols-[20%_20%_minmax(0,1fr)_20%] lg:grid-rows-[minmax(0,1fr)] lg:items-start">
+          <div className="min-w-0 lg:pointer-events-auto lg:col-start-1 lg:row-start-1 lg:max-h-full lg:overflow-y-auto lg:rounded-3xl">
+            <PlaceSearchPanel
+              inputRef={searchInput}
+              targetDate={searchDate}
+              onAddPlan={handleAddPlan}
+            />
+          </div>
+
+          {detailOpen && selectedPlan && (
+            <div className="min-w-0 lg:pointer-events-auto lg:col-start-2 lg:row-start-1 lg:max-h-full lg:overflow-y-auto lg:rounded-3xl">
+              <ItineraryItemDetails
+                place={selectedPlan}
+                onSave={handleSaveTodayPlan}
+                onCancel={handleCancelDetail}
+                plannerStartday={startDay}
+                plannerEndday={endDay}
+              />
             </div>
+          )}
 
-            <div className="relative flex flex-1 basis-[70%] overflow-hidden rounded-3xl bg-white p-4 shadow-sm ring-1 ring-gray-100 lg:p-6 lg:min-h-[560px]">
-              <div className="flex w-full flex-col gap-4">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-xl font-bold text-gray-900">지도</h2>
-                </div>
-                <div className="relative flex-1 overflow-hidden rounded-2xl bg-gray-50 shadow-inner">
-                  <GoogleMap
-                    query={selectedPlan?.placeName || selectedPlan?.title || "Seoul"}
-                    height="100%"
-                  />
-                </div>
-              </div>
-
-              <div className="absolute right-4 top-4 z-20 w-full max-w-md">
-                {detailOpen && selectedPlan ? (
-                  <ItineraryItemDetails
-                    place={selectedPlan}
-                    onSave={handleSaveTodayPlan}
-                    onCancel={handleCancelDetail}
-                    plannerStartday={startDay}
-                    plannerEndday={endDay}
-                  />
-                ) : (
-                  <div className="rounded-2xl border border-dashed border-amber-200 bg-amber-50/90 p-4 text-sm shadow-sm">
-                    <p className="text-base font-semibold text-amber-900">일정 상세 정보</p>
-                    <p className="mt-1 text-amber-700">
-                      왼쪽 플래너에서 일정을 선택하거나 검색 결과에서 일정을 추가하면 상세 정보를 편집할 수 있습니다.
-                    </p>
-                  </div>
-                )}
-              </div>
-            </div>
+          <div className="min-w-0 lg:pointer-events-auto lg:col-start-4 lg:row-start-1 lg:max-h-full lg:overflow-y-auto lg:rounded-3xl">
+            <PlannerSidebar
+              plannerTitle={plannerTitle}
+              onTitleChange={setPlannerTitle}
+              todayPlans={todayPlans}
+              onAddPlace={searchForDay}
+              plannerStartday={startDay}
+              plannerEndday={endDay}
+              onSelectPlan={handleSelectSidebarItem}
+              selectedPlanId={selectedPlanId}
+              onRemove={handleRemovePlan}
+              onSave={handleSavePlanner}
+            />
           </div>
         </div>
       </main>
 
-      <Footer />
-
-      {/* ... (Dialog 관련 코드는 그대로) ... */}
       <Dialog open={openModal} onClose={() => setOpenModal(false)}>
         <DialogTitle>추가 정보 입력 필요</DialogTitle>
         <DialogContent>
@@ -1084,7 +1051,7 @@ const PlannerDetailPage = () => {
           </Button>
         </DialogActions>
       </Dialog>
-    </>
+    </div>
   );
 };
 
