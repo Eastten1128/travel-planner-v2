@@ -6,7 +6,7 @@
  * - 지도와 사이드바, 상세 패널로 구성된 레이아웃을 렌더링한다.
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRef, useCallback, useEffect, useMemo, useState } from "react";
 import {
   Dialog,
   DialogTitle,
@@ -359,6 +359,15 @@ const PlannerDetailPage = () => {
   const [detailOpen, setDetailOpen] = useState(false); // 상세 패널 표시 여부
   const [currentUserId, setCurrentUserId] = useState(null); // 로그인한 사용자 ID
   const {plannerNo} = useParams();
+  const searchInput = useRef(null);
+  const [searchTarget, setSearchTarget] = useState(null);
+  const searchDate = searchTarget && searchTarget.plannerNo === plannerNo ? searchTarget.date : null;
+  const startDay = currentPlanner?.plannerStartDate ?? currentPlanner?.plannerStartday ?? currentPlanner?.planner_startday;
+  const endDay = currentPlanner?.plannerEndDate ?? currentPlanner?.plannerEndday ?? currentPlanner?.planner_endday;
+  const searchForDay = (date) => {
+    setSearchTarget({ plannerNo, date });
+    searchInput.current?.focus();
+  };
   // 현재 플래너에 저장된 TodayPlan 목록을 서버에서 가져와 상태에 반영한다.
   // 새로고침 후 todayPlans가 비어있는 상태에서 todayNo가 1로 초기화되는 문제를 방지하기 위함.
   const refreshTodayPlans = useCallback(
@@ -585,6 +594,9 @@ const PlannerDetailPage = () => {
     const enrichedPlan = normalizePlan(
       {
         ...plan,
+        contentId: plan.contentId ?? plan.id,
+        id: generateClientId(),
+        todayPlanDate: searchDate ?? plan.todayPlanDate,
         placeName: plan.placeName ?? plan.title ?? "",
         title: plan.title ?? plan.placeName ?? "",
         addr: plan.addr ?? plan.address ?? "",
@@ -596,10 +608,7 @@ const PlannerDetailPage = () => {
     const decoratedPlan = enrichedPlan
       ? { ...enrichedPlan, __source: plan.__source ?? "draft" }
       : enrichedPlan;
-    //**************************씨부레 8이 나온?
-    console.log(enrichedPlan);
-
-
+    setSearchTarget(null);
 
     if (!decoratedPlan) {
       return;
@@ -997,13 +1006,9 @@ const PlannerDetailPage = () => {
                   plannerTitle={plannerTitle}
                   onTitleChange={setPlannerTitle}
                   todayPlans={todayPlans}
-                  plannerNo={currentPlanner?.plannerNo}
-                  plannerStartday={
-                    currentPlanner?.plannerStartday ?? currentPlanner?.planner_startday
-                  }
-                  plannerEndday={
-                    currentPlanner?.plannerEndday ?? currentPlanner?.planner_endday
-                  }
+                  onAddPlace={searchForDay}
+                  plannerStartday={startDay}
+                  plannerEndday={endDay}
                   onSelectPlan={handleSelectSidebarItem}
                   selectedPlanId={selectedPlanId}
                   onRemove={handleRemovePlan}
@@ -1012,7 +1017,7 @@ const PlannerDetailPage = () => {
               </div>
 
               <div className="flex-1">
-                <PlaceSearchPanel onAddPlan={handleAddPlan} />
+                <PlaceSearchPanel inputRef={searchInput} targetDate={searchDate} onAddPlan={handleAddPlan} />
               </div>
             </div>
 
@@ -1035,12 +1040,8 @@ const PlannerDetailPage = () => {
                     place={selectedPlan}
                     onSave={handleSaveTodayPlan}
                     onCancel={handleCancelDetail}
-                    plannerStartday={
-                      currentPlanner?.plannerStartday ?? currentPlanner?.planner_startday ?? null
-                    }
-                    plannerEndday={
-                      currentPlanner?.plannerEndday ?? currentPlanner?.planner_endday ?? null
-                    }
+                    plannerStartday={startDay}
+                    plannerEndday={endDay}
                   />
                 ) : (
                   <div className="rounded-2xl border border-dashed border-amber-200 bg-amber-50/90 p-4 text-sm shadow-sm">

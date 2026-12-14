@@ -2,7 +2,7 @@
 import React, { useState } from "react";
 import axios from "axios";
 
-function PlaceSearchPanel({ onAddPlan }) {
+function PlaceSearchPanel({ onAddPlan, inputRef, targetDate }) {
   const [keyword, setKeyword] = useState("");
   const [tours, setTours] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -78,8 +78,9 @@ function PlaceSearchPanel({ onAddPlan }) {
 
   return (
     <section className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+      {targetDate && <p className="mb-2 text-sm font-semibold text-emerald-700">{targetDate} 장소 추가</p>}
       <div className="flex items-center gap-3">
-        <input
+        <input ref={inputRef}
           className="w-full rounded-2xl border border-gray-200 bg-gray-50 px-4 py-2 text-sm outline-none transition focus:border-gray-400 focus:bg-white"
           placeholder="관광지명을 입력하세요..."
           value={keyword}
