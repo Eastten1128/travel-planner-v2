@@ -8,8 +8,8 @@ test("날짜와 일정 순서대로 번호를 붙이고 좌표가 없는 일정�
   ];
   const markers = (items) => getPlannerMarkers(groupPlansByDate("2026-12-20", "2026-12-23", items));
   expect(markers(plans)).toEqual([
-    { label: 2, title: "박물관", position: { lat: 37, lng: 127 } },
-    { label: 3, title: "시장", position: { lat: 35, lng: 129 } },
+    { plan: plans[1], label: 2, title: "박물관", position: { lat: 37, lng: 127 } },
+    { plan: plans[0], label: 3, title: "시장", position: { lat: 35, lng: 129 } },
   ]);
   expect(markers(plans.slice(0, 2)).map(marker => marker.label)).toEqual([1, 2]);
   expect(markers([])).toEqual([]);

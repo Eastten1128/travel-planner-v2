@@ -29,6 +29,7 @@ import {
   getTodayPlansByPlanner
 } from "../../api/todayplan";
 import PlannerMap from "../../components/places/PlannerMap";
+import PlaceDetailsPanel from "../../components/places/PlaceDetailsPanel";
 import { getPlannerMarkers, groupPlansByDate } from "../../components/planner/groupPlansByDate";
 
 
@@ -218,6 +219,18 @@ const PlannerDetailPage = () => {
   const [selectedPlan, setSelectedPlan] = useState(null); // 상세 패널에 표시 중인 일정
   const [detailOpen, setDetailOpen] = useState(false); // 상세 패널 표시 여부
   const {plannerNo} = useParams();
+  const [placePreview, setPlacePreview] = useState(null);
+  const activePlace = placePreview?.plannerNo === plannerNo ? placePreview?.place : null;
+
+  const handleGooglePlaceSelect = useCallback((placeId) => {
+    setPlacePreview({ plannerNo, place: { source: "google", placeId } });
+    setDetailOpen(false);
+  }, [plannerNo]);
+
+  const handleTourPlaceSelect = (tour) => {
+    setPlacePreview({ plannerNo, place: { source: "tour", tour } });
+    setDetailOpen(false);
+  };
   const searchInput = useRef(null);
   const [searchTarget, setSearchTarget] = useState(null);
   const searchDate = searchTarget && searchTarget.plannerNo === plannerNo ? searchTarget.date : null;
@@ -474,19 +487,21 @@ const PlannerDetailPage = () => {
       }
       return [...prev, decoratedPlan];
     });
+    setPlacePreview(null);
     setSelectedPlan(decoratedPlan);
     setDetailOpen(true);
   };
 
   // 사이드바에서 일정 클릭 시 선택 상태와 상세 패널 동기화
-  const handleSelectSidebarItem = (plan) => {
+  const handleSelectSidebarItem = useCallback((plan) => {
     const identifier = getPlanIdentifier(plan);
     const resolvedPlan =
       todayPlans.find((item) => isSameIdentifier(item, identifier)) ??
       normalizePlan(plan, currentPlanner?.plannerNo ?? null);
+    setPlacePreview(null);
     setSelectedPlan(resolvedPlan);
     setDetailOpen(true);
-  };
+  }, [todayPlans, currentPlanner?.plannerNo]);
 
   // 일정 삭제: 저장된 경우 API 호출 후 목록/선택 상태 갱신
   const handleRemovePlan = async (planId, plan) => {
@@ -753,7 +768,11 @@ const PlannerDetailPage = () => {
       <Navbar />
       <main className="relative flex min-h-0 flex-1 flex-col bg-gray-100 lg:overflow-hidden">
         <div className="h-[55dvh] bg-gray-100 lg:absolute lg:inset-0 lg:h-full">
-          <PlannerMap markers={markers} />
+          <PlannerMap
+            markers={markers}
+            onPlaceSelect={handleGooglePlaceSelect}
+            onPlanSelect={handleSelectSidebarItem}
+          />
         </div>
 
         <div className="relative grid gap-3 p-3 lg:pointer-events-none lg:absolute lg:inset-0 lg:grid-cols-[20%_20%_minmax(0,1fr)_20%] lg:grid-rows-[minmax(0,1fr)] lg:items-start">
@@ -762,18 +781,27 @@ const PlannerDetailPage = () => {
               inputRef={searchInput}
               targetDate={searchDate}
               onAddPlan={handleAddPlan}
+              onViewPlace={handleTourPlaceSelect}
             />
           </div>
 
-          {detailOpen && selectedPlan && (
+          {(activePlace || (detailOpen && selectedPlan)) && (
             <div className="min-w-0 lg:pointer-events-auto lg:col-start-2 lg:row-start-1 lg:max-h-full lg:overflow-y-auto lg:rounded-3xl">
-              <ItineraryItemDetails
-                place={selectedPlan}
-                onSave={handleSaveTodayPlan}
-                onCancel={handleCancelDetail}
-                plannerStartday={startDay}
-                plannerEndday={endDay}
-              />
+              {activePlace ? (
+                <PlaceDetailsPanel
+                  key={activePlace.placeId || "tour"}
+                  place={activePlace}
+                  onClose={() => setPlacePreview(null)}
+                />
+              ) : (
+                <ItineraryItemDetails
+                  place={selectedPlan}
+                  onSave={handleSaveTodayPlan}
+                  onCancel={handleCancelDetail}
+                  plannerStartday={startDay}
+                  plannerEndday={endDay}
+                />
+              )}
             </div>
           )}
 

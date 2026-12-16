@@ -16,7 +16,7 @@ function loadMaps() {
   return mapsPromise;
 }
 
-export default function PlannerMap({ markers }) {
+export default function PlannerMap({ markers, onPlaceSelect, onPlanSelect }) {
   const containerRef = useRef(null);
   const [mapContext, setMapContext] = useState(null);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -46,19 +46,36 @@ export default function PlannerMap({ markers }) {
     };
   }, []);
 
+  const map = mapContext?.map;
+
+  useEffect(() => {
+    if (!map || !onPlaceSelect) return;
+
+    const listener = map.addListener("click", (event) => {
+      if (!event.placeId) return;
+      event.stop();
+      onPlaceSelect(event.placeId);
+    });
+
+    return () => listener.remove();
+  }, [map, onPlaceSelect]);
+
   useEffect(() => {
     if (!mapContext) return;
 
     const { map, AdvancedMarkerElement, PinElement, LatLngBounds } = mapContext;
-    const renderedMarkers = markers.map(({ position, title, label }) => {
+    const renderedMarkers = markers.map(({ position, title, label, plan }) => {
       const marker = new AdvancedMarkerElement({
         map,
         position,
         title: `${label}. ${title}`,
+        gmpClickable: Boolean(onPlanSelect),
       });
 
       marker.append(new PinElement({ glyphText: String(label) }));
-      return marker;
+      const selectPlan = () => onPlanSelect?.(plan);
+      marker.addEventListener("gmp-click", selectPlan);
+      return { marker, selectPlan };
     });
 
     if (markers.length === 1) {
@@ -71,11 +88,12 @@ export default function PlannerMap({ markers }) {
     }
 
     return () => {
-      renderedMarkers.forEach((marker) => {
+      renderedMarkers.forEach(({ marker, selectPlan }) => {
+        marker.removeEventListener("gmp-click", selectPlan);
         marker.map = null;
       });
     };
-  }, [mapContext, markers]);
+  }, [mapContext, markers, onPlanSelect]);
 
   if (loadFailed) return <p role="alert">지도를 불러오지 못했습니다.</p>;
 

@@ -48,6 +48,7 @@ export function getPlannerMarkers(groups) {
         return [];
       }
       return [{
+        plan,
         label: firstVisitNumber + index,
         title: plan.placeName || plan.title || "이름 없는 일정",
         position: { lat: latitude, lng: longitude },

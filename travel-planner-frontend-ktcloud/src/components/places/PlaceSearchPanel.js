@@ -2,7 +2,7 @@
 import React, { useState } from "react";
 import axios from "axios";
 
-function PlaceSearchPanel({ onAddPlan, inputRef, targetDate }) {
+function PlaceSearchPanel({ onAddPlan, onViewPlace, inputRef, targetDate }) {
   const [keyword, setKeyword] = useState("");
   const [tours, setTours] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -128,7 +128,15 @@ function PlaceSearchPanel({ onAddPlan, inputRef, targetDate }) {
                 </div>
               )}
               <div className="min-w-0 flex-1 space-y-1">
-                <h3 className="truncate text-base font-semibold text-gray-900">{tour.title}</h3>
+                <h3 className="text-base font-semibold text-gray-900">
+                  <button
+                    type="button"
+                    className="block w-full truncate text-left hover:underline"
+                    onClick={() => onViewPlace(tour)}
+                  >
+                    {tour.title}
+                  </button>
+                </h3>
                 <p className="truncate text-sm text-gray-600">
                   <strong className="mr-1">위치:</strong>
                   {tour.addr1}
